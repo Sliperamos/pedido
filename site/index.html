@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido Masterprint</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Archivo+Narrow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ferramenta de balcão — direta, rápida, sem enfeite.
+   IDEA: um bloco de pedido de fornecedor: catálogo à esquerda, folha de pedido à direita.
+   PICTURE: as fotos recortadas do próprio catálogo, em grade, como fichas.
+   COLOUR and TYPE: azul do catálogo como campo dominante, amarelo como marcador; Archivo / Archivo Narrow para códigos.
+   LAYOUT: barra de busca grande no topo; grade de fichas; folha de pedido fixa à direita (gaveta no celular). */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f5f9,#0d1422);--card:light-dark(#fff,#16203a);--ink:light-dark(#0f1b33,#e8edf7);--mute:light-dark(#5b6782,#9aa6c2);
+--line:light-dark(#dfe4ee,#26324f);--blue:#1f4fa3;--blue2:light-dark(#1f4fa3,#6f9bff);--deep:light-dark(#163b7d,#0a1430);--yel:#ffd21f;--ok:light-dark(#0f7a3d,#4ad183);--danger:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.code{font-family:"Archivo Narrow",Archivo,sans-serif;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--deep);color:#fff;padding:18px max(4vw,16px) 22px;position:sticky;top:0;z-index:20;box-shadow:0 2px 0 var(--yel)}
+.hrow{display:flex;gap:16px;align-items:center;justify-content:space-between;max-width:1400px;margin:0 auto 12px}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.brand span{color:#b9c8ea;font-size:14px}
+.hbtns{display:flex;gap:8px}
+.hb{background:transparent;border:1px solid #ffffff55;color:#fff;border-radius:10px;padding:8px 12px;min-height:44px;font-size:14px;font-weight:600}
+.hb:hover{background:#ffffff14}
+.sbar{max-width:1400px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap}
+.sbox{flex:1 1 420px;position:relative}
+.sbox input{width:100%;height:56px;border-radius:14px;border:0;padding:0 48px 0 52px;font-size:18px;background:#fff;color:#0f1b33}
+.sbox svg{position:absolute;left:16px;top:16px}
+.sbox .clr{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;border-radius:10px;background:#eef1f7;color:#0f1b33;display:none}
+.chips{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{border:1px solid #ffffff55;background:transparent;color:#fff;border-radius:999px;padding:8px 14px;min-height:44px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#0f1b33}
+.sel{height:44px;border-radius:999px;border:1px solid #ffffff55;background:var(--deep);color:#fff;padding:0 12px;font-size:14px;max-width:260px}
+.ordbtn{display:none}
+.fab{display:none}
+@media(max-width:900px){header{position:static;padding-top:14px}.brand span{font-size:13px}.chips{flex-wrap:nowrap;overflow-x:auto;width:100%}.chip{flex:none}
+ .fab{display:flex;position:fixed;right:16px;bottom:16px;z-index:30;gap:10px;align-items:center;border:0;border-radius:999px;background:var(--yel);color:#0f1b33;font-weight:800;padding:0 20px;min-height:56px;box-shadow:0 6px 20px #0004;font-size:16px}
+ .fab b{background:#0f1b33;color:#fff;border-radius:999px;min-width:28px;padding:2px 8px;font-size:14px}}
+</style>
+<header>
+  <div class="hrow">
+    <div class="brand"><h1>Pedido Masterprint</h1><span id="vinfo">carregando catálogo…</span></div>
+    <div class="hbtns">
+      <button class="hb" id="btnUpd" type="button">Atualizar catálogo</button>
+
+    </div>
+  </div>
+  <div class="sbar">
+    <div class="sbox">
+      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#1f4fa3" stroke-width="2.4"/><path d="M15.5 15.5 21 21" stroke="#1f4fa3" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <input id="q" type="search" autocomplete="off" placeholder="Pesquise: glossy 180, vinil holográfico, pla preto, 302010…" aria-label="Pesquisar produto">
+      <button class="clr" id="qclr" type="button" aria-label="Limpar busca">✕</button>
+    </div>
+    <div class="chips" id="cats">
+      <button class="chip" data-k="" aria-pressed="true" type="button">Todos</button>
+      <button class="chip" data-k="g" aria-pressed="false" type="button">Geral</button>
+      <button class="chip" data-k="f" aria-pressed="false" type="button">Filamentos 3D</button>
+      <select class="sel" id="sec" aria-label="Seção do catálogo"><option value="">Todas as seções</option></select>
+    </div>
+  </div>
+</header>
+
+<style>
+.wrap{max-width:1400px;margin:0 auto;padding:20px max(4vw,16px) 120px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:24px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.meta{display:flex;justify-content:space-between;gap:12px;align-items:baseline;margin:0 0 12px;color:var(--mute);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.card.in{border-color:var(--blue2);box-shadow:0 0 0 2px var(--blue2) inset}
+.ph{position:relative;background:#fff;overflow:hidden;cursor:zoom-in;border:0;padding:0;display:block;width:100%}
+.ph img{position:absolute;max-width:none;display:block}
+.ph .hl{position:absolute;border:3px solid var(--yel);border-radius:6px;box-shadow:0 0 0 999px #0f1b3326}
+.cb{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.nm{font-weight:700;font-size:15px;line-height:1.3}
+.vr{display:inline-block;background:light-dark(#fff4c2,#3a3410);color:light-dark(#5a4500,#ffe680);border-radius:6px;padding:1px 8px;font-size:13px;font-weight:600;align-self:flex-start}
+.ds{color:var(--mute);font-size:13px;line-height:1.35}
+.cl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.cl .code{color:var(--ink);font-size:17px}
+.add{display:flex;gap:8px;margin-top:auto;padding-top:8px}
+.qty{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;height:44px}
+.qty button{width:38px;height:44px;border:0;background:transparent;font-size:20px;font-weight:700;color:var(--blue2)}
+.qty input{width:52px;height:44px;border:0;text-align:center;background:transparent;font-size:16px;font-weight:700;-moz-appearance:textfield}
+.qty input::-webkit-inner-spin-button{appearance:none}
+.go{flex:1;border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;min-height:44px;font-size:15px}
+.go.up{background:var(--ok)}
+.more{margin:18px auto 0;display:block;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 18px;min-height:44px;font-weight:600}
+.hint{}@media(max-width:600px){.hint{display:none}}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
+</style>
+<main class="wrap">
+  <section aria-label="Resultados">
+    <div class="meta"><span id="rcount"></span><span id="hint" class="hint">Toque na foto para ver a página do catálogo.</span></div>
+    <div class="grid" id="grid"></div>
+    <button class="more" id="more" type="button" hidden>Mostrar mais</button>
+  </section>
+
+<style>
+.order{position:sticky;top:178px;background:var(--card);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;max-height:calc(100vh - 200px)}
+.oh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 10px;border-bottom:2px solid var(--yel)}
+.oh h2{margin:0;font-size:20px}
+.oh .x{display:none;border:0;background:transparent;font-size:24px;width:44px;height:44px}
+.ol{overflow:auto;padding:6px 10px;flex:1}
+.oi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 8px;border-bottom:1px solid var(--line)}
+.oi .n{font-size:14px;font-weight:600;line-height:1.3}
+.oi .c{font-size:13px;color:var(--mute)}
+.oi .r{display:flex;gap:6px;align-items:center;grid-row:span 2}
+.oi .qty{height:38px}.oi .qty button{height:38px;width:32px}.oi .qty input{height:38px;width:44px}
+.rm{border:0;background:transparent;color:var(--danger);width:36px;height:38px;font-size:18px}
+.of{padding:12px 14px 16px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.of textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:10px;padding:10px;font:13px/1.45 "Archivo Narrow",Archivo,sans-serif;background:var(--bg);resize:vertical}
+.opts{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);align-items:center}
+.opts label{display:flex;gap:6px;align-items:center;min-height:32px}
+.opts input[type=checkbox]{width:18px;height:18px}
+.row{display:flex;gap:8px}
+.copy{flex:1;border:0;border-radius:10px;background:var(--yel);color:#0f1b33;font-weight:800;min-height:48px;font-size:16px}
+.clear{border:1px solid var(--line);background:transparent;border-radius:10px;min-height:48px;padding:0 14px;font-weight:600;color:var(--danger)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f1b33;color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:900px){
+ .order{position:fixed;inset:auto 0 0 0;top:auto;max-height:86vh;border-radius:18px 18px 0 0;z-index:40;transform:translateY(105%);transition:transform .25s;box-shadow:0 -8px 30px #0005}
+ .order.open{transform:none}
+ .oh .x{display:block}
+}
+</style>
+  <aside class="order" id="order" aria-label="Pedido">
+    <div class="oh"><h2>Pedido <span id="ohc" class="code" style="color:var(--mute);font-size:16px"></span></h2><button class="x" id="ordClose" type="button" aria-label="Fechar pedido">✕</button></div>
+    <div class="ol" id="olist"></div>
+    <div class="of">
+      <div class="opts">
+        <label><input type="checkbox" id="optHead"> cabeçalho com data</label>
+        <label><input type="checkbox" id="optEan"> incluir cód. de barras</label>
+      </div>
+      <textarea id="otext" readonly aria-label="Texto do pedido"></textarea>
+      <div class="row"><button class="copy" id="copy" type="button">Copiar texto</button><button class="clear" id="clear" type="button">Limpar</button></div>
+    </div>
+  </aside>
+</main>
+<button class="fab" id="btnOrd" type="button">Ver pedido <b id="ordCount">0</b></button>
+<div class="toast" id="toast" role="status"></div>
+
+<style>
+dialog{border:0;border-radius:16px;padding:0;max-width:min(980px,96vw);width:100%;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0007}
+dialog::backdrop{background:#0b1222b3}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+.dh h3{margin:0;font-size:17px}
+.dh button{border:0;background:transparent;font-size:24px;width:44px;height:44px}
+.pg{position:relative;overflow:auto;max-height:80vh;background:#fff}
+.pg img{width:100%;display:block}
+.pg .hl{position:absolute;border:4px solid var(--yel);border-radius:8px;box-shadow:0 0 0 2000px #0f1b3340}
+.ub{padding:18px;display:flex;flex-direction:column;gap:14px}
+.ub p{margin:0;color:var(--mute);font-size:15px}
+.ub label.f{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+.ub select,.ub input[type=file]{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg)}
+.bar{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--blue2);transition:width .3s}
+.log{font-size:13px;color:var(--mute);max-height:160px;overflow:auto;white-space:pre-wrap}
+.cats{font-size:14px;display:flex;flex-direction:column;gap:6px}
+.cats div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.ubtn{border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;min-height:48px;padding:0 18px}
+.ubtn[disabled]{opacity:.5}
+.ubtn.alt{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.ub a{color:var(--blue2);font-weight:600}
+.warn{background:light-dark(#fff4c2,#3a3410);border-radius:10px;padding:10px 12px;font-size:14px}
+</style>
+<dialog id="pgdlg"><div class="dh"><h3 id="pgtitle"></h3><button type="button" data-close aria-label="Fechar">✕</button></div><div class="pg" id="pgbox"></div></dialog>
+<dialog id="upddlg"><div class="dh"><h3>Atualizar o catálogo com um PDF novo</h3><button type="button" data-close aria-label="Fechar">✕</button></div>
+  <div class="ub">
+    <div class="cats" id="ucats"></div>
+    <p>Quem atualiza é o GitHub. Você só troca o PDF:</p>
+    <ol style="margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:15px">
+      <li>Abra a pasta do catálogo no GitHub: <a href="https://github.com/Sliperamos/pedido/tree/main/catalogo-geral">catalogo-geral</a> ou <a href="https://github.com/Sliperamos/pedido/tree/main/catalogo-3d">catalogo-3d</a>.</li>
+      <li>Clique em <b>Add file → Upload files</b>, arraste o PDF novo e clique em <b>Commit changes</b>. (Pode apagar o PDF antigo; se ficar mais de um, vale o mais recente.)</li>
+      <li>Espere uns 15 minutos. Dá pra acompanhar em <a href="https://github.com/Sliperamos/pedido/actions">Actions</a> — no fim aparece quantos produtos entraram e saíram.</li>
+      <li>Recarregue esta página. Os nomes já revisados continuam valendo quando o código não muda.</li>
+    </ol>
+  </div>
+</dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/g\/m[²2]?/g, 'g').replace(/[^a-z0-9/%.,]+/g, ' ').trim();
+const store = {get(k, d){try{const v = localStorage.getItem(k); return v ? JSON.parse(v) : d}catch(e){return d}}, set(k, v){try{localStorage.setItem(k, JSON.stringify(v))}catch(e){}}};
+const toast = t => {const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 1800)};
+
+let DATA = null, CATS = {}, ALL = [], byCode = new Map();
+let order = store.get('mp-order', []);         // [{c,q}]
+let state = {q: '', k: '', sec: '', shown: 60};
+const opts = store.get('mp-opts', {head: false, ean: false});
+$('#optHead').checked = opts.head; $('#optEan').checked = opts.ean;
+
+// ---------- dados ----------
+function setData(base, overrides) {
+  CATS = JSON.parse(JSON.stringify(base.catalogs));
+  let prods = base.products.slice();
+  for (const [k, ov] of Object.entries(overrides || {})) {
+    if (!ov || !ov.products) continue;
+    prods = prods.filter(p => p.k !== k).concat(ov.products.map(p => ({...p, k})));
+    CATS[k] = {...CATS[k], ...ov.meta, pageUrls: ov.pageUrls};
+  }
+  ALL = prods.map(p => ({...p, h: norm([p.c, p.n, p.v, p.d, p.e, p.t, p.s].join(' ')), hn: norm(p.n + ' ' + p.v)}));
+  byCode = new Map(ALL.map(p => [p.c, p]));
+  const secs = [...new Set(ALL.filter(p => !state.k || p.k === state.k).map(p => p.t).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt'));
+  $('#sec').innerHTML = '<option value="">Todas as seções</option>' + secs.map(s => `<option>${esc(s)}</option>`).join('');
+  if (state.sec && !secs.includes(state.sec)) state.sec = '';
+  $('#sec').value = state.sec;
+  const info = Object.entries(CATS).map(([k, c]) => `${c.name}${c.updated ? ' (' + c.updated + ')' : ''}`).join(' · ');
+  $('#vinfo').textContent = `${ALL.length} produtos · ${info}`;
+  render(); renderOrder();
+}
+function imgUrl(p) {
+  const c = CATS[p.k] || {};
+  if (c.pageUrls && c.pageUrls[p.p]) return c.pageUrls[p.p];
+  return (c.img || '').replace('{p}', String(p.p).padStart(2, '0'));
+}
+
+// ---------- busca ----------
+const SYN = {fotografico: 'foto', adesivo: 'adesivo', transparente: 'transp', holografico: 'holografico', pla: 'pla', filamento: 'filamento', rolo: 'rolo', a4: 'a4', a3: 'a3'};
+function lev1(a, b) { // distância de edição <= 1
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, d = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) {i++; j++; continue}
+    if (++d > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else {i++; j++}
+  }
+  return d + (a.length - i) + (b.length - j) <= 1;
+}
+function search() {
+  const toks = norm(state.q).split(' ').filter(Boolean).map(t => t.replace(/g$/, m => /\d/.test(t) ? 'g' : m));
+  let list = ALL.filter(p => (!state.k || p.k === state.k) && (!state.sec || p.t === state.sec));
+  if (!toks.length) return list;
+  const scored = [];
+  for (const p of list) {
+    let s = 0, ok = true;
+    const words = p.h.split(' ');
+    for (const t of toks) {
+      if (/^\d{3,}$/.test(t) && (p.c.includes(t) || p.e.includes(t))) {s += p.c.startsWith(t) ? 20 : 8; continue}
+      if (p.hn.includes(t)) {s += (p.hn.split(' ').includes(t) ? 6 : 4); continue}
+      if (p.h.includes(t)) {s += 2; continue}
+      if (t.length >= 4 && !/\d/.test(t) && words.some(w => lev1(w, t) || (w.length > t.length && lev1(w.slice(0, t.length), t)))) {s += 1; continue}
+      ok = false; break;
+    }
+    if (ok) scored.push([s, p]);
+  }
+  scored.sort((a, b) => b[0] - a[0]);
+  return scored.map(x => x[1]);
+}
+
+// ---------- cartões ----------
+function crop(p, big) {
+  const c = CATS[p.k] || {w: 1654, h: 2166};
+  const [x0, y0, x1, y1] = p.b, cw = x1 - x0, ch = y1 - y0;
+  const ratio = Math.min(Math.max(ch / cw, 0.42), 1.25);
+  const img = `<img loading="lazy" alt="" src="${esc(imgUrl(p))}" style="width:${c.w / cw * 100}%;left:${-x0 / cw * 100}%;top:${-y0 / ch * 100}%;height:${c.h / ch * 100}%">`;
+  let hl = '';
+  if (p.m && ALL.some(o => o !== p && o.k === p.k && o.p === p.p && o.b.join() === p.b.join())) {
+    const [mx, my, mw, mh] = p.m;
+    hl = `<span class="hl" style="left:${(mx - 14 - x0) / cw * 100}%;top:${(my - 10 - y0) / ch * 100}%;width:${(Math.max(mw, 130) + 28) / cw * 100}%;height:${(mh + 20) / ch * 100}%"></span>`;
+  }
+  return `<button class="ph" type="button" data-zoom="${esc(p.c)}" aria-label="Ver página do catálogo" style="aspect-ratio:${cw}/${Math.round(Math.min(ch, cw * 1.25))}">${img}${hl}</button>`;
+}
+function card(p) {
+  const it = order.find(o => o.c === p.c);
+  return `<article class="card${it ? ' in' : ''}" data-c="${esc(p.c)}">${crop(p)}
+  <div class="cb"><div class="nm">${esc(p.n)}</div>${p.v ? `<span class="vr">${esc(p.v)}</span>` : ''}
+  ${p.d ? `<div class="ds">${esc(p.d)}</div>` : ''}
+  <div class="cl"><span class="code">${esc(p.c)}</span>${p.e ? `<span>EAN ${esc(p.e)}</span>` : ''}<span>pág. ${esc(p.p)}${p.k === 'f' ? ' · 3D' : ''}</span></div>
+  <div class="add"><div class="qty"><button type="button" data-d="-1" aria-label="Menos">−</button><input inputmode="numeric" value="${it ? it.q : 1}" aria-label="Quantidade"><button type="button" data-d="1" aria-label="Mais">+</button></div>
+  <button class="go${it ? ' up' : ''}" type="button" data-add>${it ? '✓ Atualizar' : 'Adicionar'}</button></div></div></article>`;
+}
+function render() {
+  const res = search();
+  const shown = res.slice(0, state.shown);
+  $('#rcount').textContent = state.q || state.k || state.sec ? `${res.length} resultado${res.length === 1 ? '' : 's'}` : `${res.length} produtos — digite para filtrar`;
+  $('#grid').innerHTML = shown.length ? shown.map(card).join('') : `<div class="empty" style="grid-column:1/-1">Nada encontrado para “${esc(state.q)}”. Tente menos palavras, só um pedaço do código, ou outro nome (ex.: “adesivo” em vez de “autocolante”).</div>`;
+  $('#more').hidden = res.length <= state.shown;
+  $('#more').textContent = `Mostrar mais (${res.length - state.shown})`;
+}
+
+// ---------- pedido ----------
+function lineOf(o) {
+  const p = byCode.get(o.c) || {n: o.n || '', v: o.v || '', e: ''};
+  const nm = (p.n + (p.v ? ' ' + p.v : '')).replace(/\s+/g, ' ').trim();
+  return `${o.c} - ${nm}${opts.ean && p.e ? ' (EAN ' + p.e + ')' : ''} - ${o.q} un`;
+}
+function orderText() {
+  const d = new Date();
+  const head = opts.head ? `Pedido Liraprint - ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}\n\n` : '';
+  return order.length ? head + order.map(lineOf).join('\n') : '';
+}
+function renderOrder() {
+  const n = order.length, tot = order.reduce((a, o) => a + o.q, 0);
+  $('#ordCount').textContent = n; $('#ohc').textContent = n ? `${n} itens · ${tot} un` : '';
+  $('#olist').innerHTML = n ? order.map(o => {
+    const p = byCode.get(o.c) || {n: o.n || '(código não está mais no catálogo)', v: o.v || ''};
+    return `<div class="oi" data-c="${esc(o.c)}"><div class="n">${esc(p.n)}${p.v ? ' · ' + esc(p.v) : ''}</div>
+      <div class="r"><div class="qty"><button type="button" data-od="-1" aria-label="Menos">−</button><input inputmode="numeric" value="${o.q}" data-oq aria-label="Quantidade"><button type="button" data-od="1" aria-label="Mais">+</button></div><button class="rm" type="button" data-rm aria-label="Remover">✕</button></div>
+      <div class="c"><span class="code">${esc(o.c)}</span></div></div>`;
+  }).join('') : '<p style="color:var(--mute);padding:10px 8px;font-size:14px">Nenhum item ainda. Pesquise, ajuste a quantidade e toque em <b>Adicionar</b>.</p>';
+  $('#otext').value = orderText();
+  store.set('mp-order', order);
+}
+function setQty(code, q, add) {
+  q = Math.max(0, Math.min(99999, parseInt(q, 10) || 0));
+  const i = order.findIndex(o => o.c === code);
+  const p = byCode.get(code);
+  if (q === 0) {if (i >= 0) order.splice(i, 1)}
+  else if (i >= 0) order[i].q = q;
+  else if (add) order.push({c: code, q, n: p ? p.n : '', v: p ? p.v : ''});
+  renderOrder();
+  const el = document.querySelector(`.card[data-c="${CSS.escape(code)}"]`);
+  if (el && p) el.outerHTML = card(p);
+}
+
+// ---------- eventos ----------
+let tq;
+$('#q').addEventListener('input', e => {clearTimeout(tq); tq = setTimeout(() => {state.q = e.target.value; state.shown = 60; $('#qclr').style.display = state.q ? 'block' : 'none'; render()}, 120)});
+$('#qclr').addEventListener('click', () => {$('#q').value = ''; state.q = ''; $('#qclr').style.display = 'none'; render(); $('#q').focus()});
+$('#cats').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  state.k = b.dataset.k; state.shown = 60;
+  document.querySelectorAll('#cats .chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+  setData.lastBase && setData(setData.lastBase, setData.lastOv);
+});
+$('#sec').addEventListener('change', e => {state.sec = e.target.value; state.shown = 60; render()});
+$('#more').addEventListener('click', () => {state.shown += 60; render()});
+$('#grid').addEventListener('click', e => {
+  const cardEl = e.target.closest('.card'); if (!cardEl) return;
+  const code = cardEl.dataset.c, inp = cardEl.querySelector('.qty input');
+  const d = e.target.closest('[data-d]');
+  if (d) {inp.value = Math.max(1, (parseInt(inp.value, 10) || 0) + (+d.dataset.d)); return}
+  if (e.target.closest('[data-add]')) {setQty(code, inp.value, true); toast(`${code} no pedido (${parseInt(inp.value, 10) || 0} un)`); return}
+  const z = e.target.closest('[data-zoom]'); if (z) openPage(byCode.get(z.dataset.zoom));
+});
+$('#grid').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('.qty input')) {const c = e.target.closest('.card').dataset.c; setQty(c, e.target.value, true); toast(`${c} no pedido`)}
+});
+$('#olist').addEventListener('click', e => {
+  const row = e.target.closest('.oi'); if (!row) return;
+  const o = order.find(x => x.c === row.dataset.c); if (!o) return;
+  if (e.target.closest('[data-rm]')) return setQty(o.c, 0);
+  const d = e.target.closest('[data-od]'); if (d) setQty(o.c, o.q + (+d.dataset.od));
+});
+$('#olist').addEventListener('change', e => {if (e.target.matches('[data-oq]')) setQty(e.target.closest('.oi').dataset.c, e.target.value)});
+$('#optHead').addEventListener('change', e => {opts.head = e.target.checked; store.set('mp-opts', opts); renderOrder()});
+$('#optEan').addEventListener('change', e => {opts.ean = e.target.checked; store.set('mp-opts', opts); renderOrder()});
+$('#copy').addEventListener('click', async () => {
+  const t = orderText(); if (!t) return toast('O pedido está vazio');
+  try {await navigator.clipboard.writeText(t); toast('Texto copiado ✓')}
+  catch (err) {const ta = $('#otext'); ta.focus(); ta.select(); try {document.execCommand('copy'); toast('Texto copiado ✓')} catch (e2) {toast('Selecione o texto e copie manualmente')}}
+});
+let clearArm = 0;
+$('#clear').addEventListener('click', () => {
+  if (!order.length) return;
+  if (Date.now() - clearArm > 3000) {clearArm = Date.now(); $('#clear').textContent = 'Toque de novo'; setTimeout(() => $('#clear').textContent = 'Limpar', 3000); return}
+  order = []; $('#clear').textContent = 'Limpar'; renderOrder(); render();
+});
+$('#btnOrd').addEventListener('click', () => $('#order').classList.add('open'));
+$('#ordClose').addEventListener('click', () => $('#order').classList.remove('open'));
+document.querySelectorAll('dialog [data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => {if (e.target === d) d.close()}));
+
+function openPage(p) {
+  if (!p) return;
+  const c = CATS[p.k];
+  $('#pgtitle').textContent = `${c.name} · página ${p.p} · ${p.c}`;
+  const [x0, y0, x1, y1] = p.m ? [p.m[0] - 16, p.m[1] - 12, p.m[0] + Math.max(p.m[2], 130) + 16, p.m[1] + p.m[3] + 12] : p.b;
+  $('#pgbox').innerHTML = `<img alt="Página ${esc(p.p)}" src="${esc(imgUrl(p))}"><span class="hl" style="left:${x0 / c.w * 100}%;top:${y0 / c.h * 100}%;width:${(x1 - x0) / c.w * 100}%;height:${(y1 - y0) / c.h * 100}%"></span>`;
+  $('#pgdlg').showModal();
+  const img = $('#pgbox img');
+  img.onload = () => {const hl = $('#pgbox .hl'); $('#pgbox').scrollTop = hl.offsetTop - 120};
+}
+
+// ---------- carregamento ----------
+async function boot() {
+  try {
+    const r = await fetch('catalogo.json', {cache: 'no-cache'});
+    DATA = await r.json();
+    setData.lastBase = DATA; setData.lastOv = {};
+    setData(DATA, {});
+  } catch (e) {$('#vinfo').textContent = 'não consegui carregar o catálogo'}
+}
+boot();
+$('#btnUpd').addEventListener('click', () => {
+  $('#ucats').innerHTML = Object.entries(CATS).map(([k, c]) => `<div><span>${esc(c.name)}</span><span>${ALL.filter(p => p.k === k).length} produtos${c.updated ? ' · ' + esc(c.updated) : ''}</span></div>`).join('');
+  $('#upddlg').showModal();
+});
+}
+</script>
+</body>
+</html>

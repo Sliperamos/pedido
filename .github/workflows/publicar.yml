@@ -1,0 +1,85 @@
+name: Atualizar catálogo e publicar
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      catalogo:
+        description: Reprocessar algum catálogo?
+        type: choice
+        options: [nenhum, geral, 3d, ambos]
+        default: nenhum
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Ver quais PDFs mudaram
+        id: quais
+        run: |
+          LISTA=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            case "${{ inputs.catalogo }}" in
+              geral) LISTA="geral";; 3d) LISTA="3d";; ambos) LISTA="geral 3d";;
+            esac
+          else
+            BEFORE="${{ github.event.before }}"
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              MUD=""
+            else
+              MUD=$(git diff --name-only "$BEFORE" "${{ github.sha }}" || true)
+            fi
+            echo "$MUD" | grep -qi '^catalogo-geral/.*\.pdf$' && LISTA="$LISTA geral"
+            echo "$MUD" | grep -qi '^catalogo-3d/.*\.pdf$' && LISTA="$LISTA 3d"
+          fi
+          echo "lista=$LISTA" >> "$GITHUB_OUTPUT"
+          echo "Catálogos a reprocessar: ${LISTA:-nenhum}"
+
+      - name: Instalar OCR
+        if: steps.quais.outputs.lista != ''
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-por tesseract-ocr-eng poppler-utils
+          pip install -q pillow numpy opencv-python-headless
+
+      - name: Ler PDF e gerar catálogo
+        if: steps.quais.outputs.lista != ''
+        run: python extrator/atualizar.py ${{ steps.quais.outputs.lista }}
+
+      - name: Salvar catálogo gerado no repositório
+        if: steps.quais.outputs.lista != ''
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site
+          git commit -m "Catálogo atualizado a partir do PDF (${{ steps.quais.outputs.lista }})" || echo "nada mudou"
+          git push
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publicar:
+    needs: atualizar
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
