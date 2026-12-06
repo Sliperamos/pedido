@@ -194,6 +194,26 @@ dialog::backdrop{background:#0b1222b3}
 .htab td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}.htab .r,.htab th:nth-child(n+3){text-align:right;white-space:nowrap}
 .hsum{font-size:14px}.hmeta{font-size:13px;color:var(--mute)}.hwarn{color:var(--danger)}
 .hempty{color:var(--mute)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:10px 14px;min-height:44px;font-weight:700;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-2px;flex:none}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--yel)}
+.ibar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.ibar input,.ibar select{min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);font-size:16px}.ibar input{flex:1 1 220px}
+.itab{width:100%;border-collapse:collapse;font-size:14px}
+.itab th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:6px;border-bottom:1px solid var(--line)}
+.itab td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.itab th:nth-child(n+2),.itab td:nth-child(n+2){text-align:right;white-space:nowrap}
+.itab tr.irow{cursor:pointer}.itab tr.irow:hover td{background:light-dark(#f6f8fc,#1b2644)}
+.itab .in{font-weight:600}.itab .ic{color:var(--mute);font-size:12px}
+.tup{color:light-dark(#b3261e,#ff8a80);font-weight:700}.tdown{color:var(--ok);font-weight:700}.teq{color:var(--mute)}
+.idet td{background:var(--bg);padding:12px}
+.fig{position:relative;height:220px;margin:4px 0 10px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.ilist{font-size:13px;color:var(--mute);display:flex;flex-direction:column;gap:3px;text-align:left;white-space:normal}
+.mrow{display:grid;grid-template-columns:90px minmax(0,1fr) 120px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mbar{height:22px;background:var(--line);border-radius:6px;overflow:hidden}.mbar i{display:block;height:100%;background:var(--blue2)}
+.mrow .mv{text-align:right;font-weight:700;white-space:nowrap}.mrow .mc{grid-column:2/4;font-size:12px;color:var(--mute);margin-top:-4px}
+.msum{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 12px}.msum div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.msum b{display:block;font-size:20px}.msum span{font-size:12px;color:var(--mute)}
+.trend{font-size:12px;font-weight:700;margin-left:4px}
+@media(max-width:600px){.itab thead{display:none}.itab tr.irow{display:grid;grid-template-columns:minmax(0,1fr);padding:8px 0;border-bottom:1px solid var(--line)}.itab tr.irow td{border:0;padding:2px 0}.itab tr.irow td:nth-child(n+2){text-align:left;font-size:13px}.itab tr.irow td:nth-child(n+2)::before{content:attr(data-l) ': ';color:var(--mute)}.idet{display:block}.idet td{display:block}.mrow{grid-template-columns:70px minmax(0,1fr) 100px}}
 .hhow{font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.hhow summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.hhow ol{margin:6px 0 4px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .hbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .hstatus{white-space:pre-wrap;font-size:13px;color:var(--mute);margin:0}
@@ -202,7 +222,7 @@ dialog::backdrop{background:#0b1222b3}
 .ph-hist{padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
 @media(max-width:600px){.htab{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}}
 </style>
-<dialog id="histdlg"><div class="dh"><h3>Pedidos anteriores <span id="hcount" style="color:var(--mute);font-weight:500;font-size:14px"></span></h3><button type="button" data-close aria-label="Fechar">✕</button></div>
+<dialog id="histdlg"><div class="dh"><h3>Compras na Masterprint <span id="hcount" style="color:var(--mute);font-weight:500;font-size:14px"></span></h3><button type="button" data-close aria-label="Fechar">✕</button></div>
   <div class="ub">
     <div class="hbar">
       <button class="ubtn" id="hsync" type="button">Sincronizar com Google Drive</button>
@@ -217,7 +237,18 @@ dialog::backdrop{background:#0b1222b3}
     </details>
     <p class="hstatus" id="hstatus"></p>
     <p class="warn" id="hnocfg" hidden>O login do Google ainda não foi configurado. Enquanto isso, dá pra importar o PDF manualmente (fica salvo só neste aparelho).</p>
-    <div id="hlist"></div>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="ped" aria-selected="true">Pedidos</button>
+      <button type="button" role="tab" data-tab="itens" aria-selected="false">Itens comprados</button>
+      <button type="button" role="tab" data-tab="mes" aria-selected="false">Gasto por mês</button>
+    </div>
+    <div id="hlist" data-pane="ped"></div>
+    <div data-pane="itens" hidden>
+      <div class="ibar"><input id="iq" type="search" placeholder="Filtrar por nome ou código" aria-label="Filtrar itens">
+        <select id="isort" aria-label="Ordenar"><option value="rec">Comprados mais recentemente</option><option value="qtd">Mais comprados (quantidade)</option><option value="gasto">Maior gasto</option><option value="sub">Maior aumento de preço</option><option value="nome">Nome</option></select></div>
+      <div id="hitens"></div>
+    </div>
+    <div id="hmes" data-pane="mes" hidden></div>
   </div>
 </dialog>
 <dialog id="pgdlg"><div class="dh"><h3 id="pgtitle"></h3><button type="button" data-close aria-label="Fechar">✕</button></div><div class="ph-hist" id="pghist" hidden></div><div class="pg" id="pgbox"></div></dialog>
@@ -322,7 +353,7 @@ function crop(p, big) {
 function lastLine(code) {
   const h = window.MPHist && MPHist.last(code);
   if (!h) return '';
-  return `<span class="last">Último: <b>${esc(MPHist.brl(h.vf))}</b>/un c/ IPI · ${esc(h.q.toLocaleString('pt-BR'))} un · ${esc(MPHist.dbr(h.data))}</span>`;
+  return `<span class="last">Último: <b>${esc(MPHist.brl(h.vf))}</b>/un c/ IPI${MPHist.trendTag(code)} · ${esc(h.q.toLocaleString('pt-BR'))} un · ${esc(MPHist.dbr(h.data))}</span>`;
 }
 function card(p) {
   const it = order.find(o => o.c === p.c);
@@ -360,7 +391,7 @@ function renderOrder() {
     const p = byCode.get(o.c) || {n: o.n || '(código não está mais no catálogo)', v: o.v || ''};
     return `<div class="oi" data-c="${esc(o.c)}"><div class="n">${esc(p.n)}${p.v ? ' · ' + esc(p.v) : ''}</div>
       <div class="r"><div class="qty"><button type="button" data-od="-1" aria-label="Menos">−</button><input inputmode="numeric" value="${o.q}" data-oq aria-label="Quantidade"><button type="button" data-od="1" aria-label="Mais">+</button></div><button class="rm" type="button" data-rm aria-label="Remover">✕</button></div>
-      <div class="c"><span class="code">${esc(o.c)}</span></div></div>`;
+      <div class="c"><span class="code">${esc(o.c)}</span>${window.MPHist && MPHist.last(o.c) ? ' · último ' + esc(MPHist.brl(MPHist.last(o.c).vf)) + MPHist.trendTag(o.c) : ''}</div></div>`;
   }).join('') : '<p style="color:var(--mute);padding:10px 8px;font-size:14px">Nenhum item ainda. Pesquise, ajuste a quantidade e toque em <b>Adicionar</b>.</p>';
   $('#otext').value = orderText();
   store.set('mp-order', order);

@@ -46,7 +46,10 @@ O botão **Pedidos anteriores** lê os PDFs de pedido que o vendedor manda (o es
 
 - cada produto mostra o **último preço pago** (com IPI) e a quantidade;
 - **Repetir último pedido** (ou qualquer pedido do histórico) coloca os mesmos itens no pedido atual;
-- tocando na foto, aparece o histórico de preços daquele produto.
+- tocando na foto, aparece o histórico de preços daquele produto;
+- aba **Itens comprados**: tudo que já foi comprado, com nº de compras, quantidade total, último preço, menor/maior, variação e gráfico da evolução do preço;
+- aba **Gasto por mês**: total gasto por mês (com IPI e frete);
+- itens que ficaram mais caros que na compra anterior ganham uma seta ▲ vermelha, e a sincronização avisa quais subiram.
 
 **De onde vêm os PDFs:** o vendedor manda pelo WhatsApp. Salve o PDF na pasta **Pedidos Masterprint** do seu Google Drive:
 

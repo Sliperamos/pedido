@@ -94,11 +94,31 @@
       const h = lastIdx.get(i.c) || []; h.push({data: p.data, numero: p.numero, q: i.q, vu: i.vu, vf: i.vf, ipi: i.ipi}); lastIdx.set(i.c, h);
     }
   }
-  function saveLocal() {store.set('mp-hist', H); lastIdx = null; window.MPApp && MPApp.render(); renderHist()}
+  function altas(numeros) { // itens dos pedidos novos que ficaram mais caros que na compra anterior
+    lastIdx = null; const out = [];
+    for (const n of numeros) {
+      const p = H.pedidos[n]; if (!p) continue;
+      for (const i of p.itens) {
+        const h = API.hist(i.c), k = h.findIndex(x => x.numero === n);
+        if (k > 0 && i.vf > h[k - 1].vf * 1.005) out.push(`${i.c} ${(window.MPApp && MPApp.nameOf(i.c)) || i.desc}: ${brl(h[k - 1].vf)} → ${brl(i.vf)} (+${((i.vf / h[k - 1].vf - 1) * 100).toFixed(1).replace('.', ',')}%)`);
+      }
+    }
+    return out.length ? '\n\n▲ Ficaram mais caros que na compra anterior:\n' + out.join('\n') : '';
+  }
+  function saveLocal() {store.set('mp-hist', H); lastIdx = null; window.MPApp && MPApp.render(); renderHist(); renderItens(); renderMes()}
   const API = {
     last(code) {if (!lastIdx) index(); const h = lastIdx.get(code); return h ? h[h.length - 1] : null},
     hist(code) {if (!lastIdx) index(); return lastIdx.get(code) || []},
     brl, dbr,
+    trend(code) { // compara a última compra com a anterior
+      const h = API.hist(code); if (h.length < 2) return null;
+      const a = h[h.length - 2].vf, b = h[h.length - 1].vf;
+      return {prev: a, last: b, pct: a ? (b - a) / a * 100 : 0};
+    },
+    trendTag(code) {
+      const t = API.trend(code); if (!t || Math.abs(t.pct) < 0.5) return '';
+      return `<span class="trend ${t.pct > 0 ? 'tup' : 'tdown'}" title="em relação à compra anterior (${brl(t.prev)})">${t.pct > 0 ? '▲' : '▼'} ${Math.abs(t.pct).toFixed(1).replace('.', ',')}%</span>`;
+    },
   };
   window.MPHist = API;
 
@@ -151,7 +171,7 @@
     }
     setStatus(`Procurando a pasta “${CFG.pasta}”…`);
     const fr = await (await g(`files?q=${q(`name='${CFG.pasta.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id)`)).json();
-    let novos = 0, erros = [];
+    let novos = 0, erros = []; const mudou = [];
     if (!fr.files.length) erros.push(`Não achei a pasta “${CFG.pasta}” no seu Drive. Crie uma pasta com esse nome exato e coloque os PDFs nela.`);
     else {
       const ids = fr.files.map(f => `'${f.id}' in parents`).join(' or ');
@@ -163,7 +183,7 @@
         try {
           const buf = await (await g(`files/${f.id}?alt=media`)).arrayBuffer();
           const p = await parsePedido(buf);
-          if (merge(p, {id: f.id, name: f.name, mod: f.modifiedTime})) novos++;
+          if (merge(p, {id: f.id, name: f.name, mod: f.modifiedTime})) {novos++; mudou.push(p.numero)}
         } catch (e) {erros.push(`${f.name}: ${e.message}`)}
         H.arquivos[f.id] = f.modifiedTime;
       }
@@ -171,7 +191,7 @@
     H.sincronizado = new Date().toISOString();
     saveLocal();
     await saveRemote();
-    setStatus(`Sincronizado ✓ ${novos ? novos + ' pedido(s) novo(s) ou atualizado(s).' : 'Nada novo.'}${erros.length ? '\n' + erros.join('\n') : ''}`);
+    setStatus(`Sincronizado ✓ ${novos ? novos + ' pedido(s) novo(s) ou atualizado(s).' : 'Nada novo.'}${erros.length ? '\n' + erros.join('\n') : ''}${altas(mudou)}`);
   }
 
   // ---------------- tela ----------------
@@ -199,6 +219,83 @@
     const s = H.sincronizado ? 'Última sincronização: ' + new Date(H.sincronizado).toLocaleString('pt-BR') : '';
     if (!$('#hstatus').textContent) setStatus(s);
   }
+  // ----- itens comprados -----
+  const pct = (a, b) => a ? (b - a) / a * 100 : 0;
+  const fpct = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + '%';
+  function itens() {
+    if (!lastIdx) index();
+    const out = [];
+    for (const [c, h] of lastIdx) {
+      const first = h[0], last = h[h.length - 1], vfs = h.map(x => x.vf);
+      const p = lista().find(p => p.itens.some(i => i.c === c)), it = p && p.itens.find(i => i.c === c);
+      out.push({c, nome: (window.MPApp && MPApp.nameOf(c)) || (it && it.desc) || c, h, vezes: h.length, qtd: h.reduce((a, x) => a + x.q, 0),
+        gasto: h.reduce((a, x) => a + x.q * x.vf, 0), last, first, min: Math.min(...vfs), max: Math.max(...vfs), var: pct(first.vf, last.vf)});
+    }
+    return out;
+  }
+  let openItem = null;
+  function renderItens() {
+    const box = $('#hitens'); if (!box) return;
+    const f = ($('#iq').value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    let xs = itens().filter(x => !f || (x.c + ' ' + x.nome).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().includes(f));
+    const sort = $('#isort').value;
+    const by = {rec: (a, b) => (b.last.data || '').localeCompare(a.last.data || ''), qtd: (a, b) => b.qtd - a.qtd, gasto: (a, b) => b.gasto - a.gasto,
+      sub: (a, b) => b.var - a.var, nome: (a, b) => a.nome.localeCompare(b.nome, 'pt')}[sort];
+    xs.sort(by);
+    if (!xs.length) {box.innerHTML = `<p class="hempty">${Object.keys(H.pedidos).length ? 'Nenhum item com esse filtro.' : 'Nenhum pedido ainda.'}</p>`; return}
+    box.innerHTML = `<table class="itab"><thead><tr><th>Produto</th><th>Compras</th><th>Total</th><th>Último preço</th><th>Menor / maior</th><th>Variação</th></tr></thead><tbody>${xs.map(x => {
+      const cls = x.var > 0.5 ? 'tup' : x.var < -0.5 ? 'tdown' : 'teq';
+      const row = `<tr class="irow" data-ic="${esc(x.c)}"><td><div class="in">${esc(x.nome)}</div><div class="ic code">${esc(x.c)}</div></td>
+        <td data-l="Compras">${x.vezes}×</td><td data-l="Total">${esc(x.qtd.toLocaleString('pt-BR'))} un</td>
+        <td data-l="Último">${esc(brl(x.last.vf))} <span class="ic">${esc(dbr(x.last.data))}</span></td>
+        <td data-l="Menor / maior">${x.vezes > 1 ? esc(brl(x.min)) + ' / ' + esc(brl(x.max)) : '—'}</td>
+        <td data-l="Variação" class="${cls}">${x.vezes > 1 ? (cls === 'teq' ? 'igual' : (x.var > 0 ? '▲ ' : '▼ ') + fpct(x.var)) : '1ª compra'}</td></tr>`;
+      return row + (openItem === x.c ? `<tr class="idet"><td colspan="6"><div class="fig" data-chart="${esc(x.c)}"><svg></svg></div>
+        <div class="ilist">${x.h.slice().reverse().map(h => `<span>${esc(dbr(h.data))} · pedido ${esc(h.numero)} · ${esc(h.q.toLocaleString('pt-BR'))} un · <b>${esc(brl(h.vf))}</b>/un c/ IPI (${esc(brl(h.vu))} + ${esc(String(h.ipi).replace('.', ','))}% IPI)</span>`).join('')}
+        <span>Gasto total com este item: <b>${esc(brl(x.gasto))}</b></span></div></td></tr>` : '');
+    }).join('')}</tbody></table>`;
+    const fig = box.querySelector('[data-chart]'); if (fig) drawChart(fig, itens().find(x => x.c === openItem).h);
+  }
+  function drawChart(fig, h) {
+    const svg = fig.querySelector('svg');
+    const draw = () => {
+      const W = fig.clientWidth, Hh = fig.clientHeight; if (!W) return;
+      const pad = {l: 64, r: 16, t: 16, b: 30};
+      const t = h.map(x => new Date(x.data + 'T12:00').getTime()), v = h.map(x => x.vf);
+      let lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 0.01) {lo *= 0.9; hi *= 1.1} const sp = hi - lo; lo -= sp * 0.15; hi += sp * 0.15;
+      const t0 = Math.min(...t), t1 = Math.max(...t);
+      const X = x => t1 === t0 ? (pad.l + (W - pad.l - pad.r) / 2) : pad.l + (x - t0) / (t1 - t0) * (W - pad.l - pad.r);
+      const Y = y => pad.t + (1 - (y - lo) / (hi - lo)) * (Hh - pad.t - pad.b);
+      const ticks = [lo + (hi - lo) * 0.1, (lo + hi) / 2, hi - (hi - lo) * 0.1];
+      const pts = h.map((x, i) => [X(t[i]), Y(v[i])]);
+      const narrow = W < 520;
+      svg.innerHTML = ticks.map(y => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${Y(y)}" y2="${Y(y)}" stroke="currentColor" stroke-opacity=".12"/><text x="${pad.l - 8}" y="${Y(y) + 4}" text-anchor="end" font-size="12" fill="currentColor" fill-opacity=".6">${esc(brl(y))}</text>`).join('')
+        + `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="var(--blue2)" stroke-width="2.5" stroke-linejoin="round"/>`
+        + pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="4.5" fill="var(--card)" stroke="var(--blue2)" stroke-width="2.5"><title>${esc(dbr(h[i].data))}: ${esc(brl(v[i]))}</title></circle>`).join('')
+        + h.map((x, i) => (!narrow || i === 0 || i === h.length - 1) ? `<text x="${pts[i][0]}" y="${Hh - 8}" text-anchor="${i === 0 && h.length > 1 ? 'start' : i === h.length - 1 && h.length > 1 ? 'end' : 'middle'}" font-size="12" fill="currentColor" fill-opacity=".6">${esc(dbr(x.data).slice(0, 5) + '/' + x.data.slice(2, 4))}</text>` : '').join('');
+    };
+    draw();
+    if (drawChart.ro) drawChart.ro.disconnect();
+    drawChart.ro = new ResizeObserver(draw); drawChart.ro.observe(fig);
+  }
+  // ----- gasto por mês -----
+  function renderMes() {
+    const box = $('#hmes'); if (!box) return;
+    const ps = lista(); if (!ps.length) {box.innerHTML = '<p class="hempty">Nenhum pedido ainda.</p>'; return}
+    const m = new Map();
+    for (const p of ps) {const k = (p.data || '').slice(0, 7); const o = m.get(k) || {total: 0, n: 0, frete: 0, ipi: 0}; o.total += p.total || 0; o.frete += p.frete || 0; o.ipi += p.ipi || 0; o.n++; m.set(k, o)}
+    const ks = [...m.keys()].sort().reverse(), max = Math.max(...[...m.values()].map(o => o.total));
+    const tot = ps.reduce((a, p) => a + (p.total || 0), 0);
+    const ano = new Date().getFullYear() + '', totAno = ps.filter(p => (p.data || '').startsWith(ano)).reduce((a, p) => a + (p.total || 0), 0);
+    const mes = n => {const [y, mm] = n.split('-'); return ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][+mm - 1] + '/' + y.slice(2)};
+    box.innerHTML = `<div class="msum"><div><b>${esc(brl(tot))}</b><span>total em ${ps.length} pedido${ps.length > 1 ? 's' : ''}</span></div><div><b>${esc(brl(totAno))}</b><span>em ${ano}</span></div><div><b>${esc(brl(tot / Math.max(1, m.size)))}</b><span>média por mês com compra</span></div></div>`
+      + ks.map(k => {const o = m.get(k); return `<div class="mrow"><span>${esc(mes(k))}</span><div class="mbar"><i style="width:${(o.total / max * 100).toFixed(1)}%"></i></div><span class="mv">${esc(brl(o.total))}</span><span class="mc">${o.n} pedido${o.n > 1 ? 's' : ''} · IPI ${esc(brl(o.ipi))} · frete ${esc(brl(o.frete))}</span></div>`}).join('');
+  }
+  function showTab(t) {
+    document.querySelectorAll('#histdlg .tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
+    document.querySelectorAll('#histdlg [data-pane]').forEach(p => p.hidden = p.dataset.pane !== t);
+    if (t === 'itens') renderItens(); if (t === 'mes') renderMes();
+  }
   function repeat(numero) {
     const p = H.pedidos[numero]; if (!p || !window.MPApp) return;
     MPApp.loadOrder(p.itens.map(i => ({c: i.c, q: i.q, n: i.desc})));
@@ -220,13 +317,13 @@
       b.disabled = false;
     });
     $('#hfile').addEventListener('change', async e => {
-      const fs = [...e.target.files]; let ok = 0, err = [];
+      const fs = [...e.target.files]; let ok = 0, err = []; const mudou = [];
       for (const f of fs) {
-        try {const p = await parsePedido(await f.arrayBuffer()); if (merge(p, {name: f.name, mod: new Date(f.lastModified).toISOString()})) ok++} catch (x) {err.push(f.name + ': ' + x.message)}
+        try {const p = await parsePedido(await f.arrayBuffer()); if (merge(p, {name: f.name, mod: new Date(f.lastModified).toISOString()})) {ok++; mudou.push(p.numero)}} catch (x) {err.push(f.name + ': ' + x.message)}
       }
       saveLocal(); e.target.value = '';
       if (token) try {await saveRemote()} catch (x) {}
-      setStatus(`${ok} pedido(s) importado(s).${err.length ? '\n' + err.join('\n') : ''}${token ? '' : '\nFicou salvo neste aparelho; sincronize com o Google para levar aos outros.'}`);
+      setStatus(`${ok} pedido(s) importado(s).${err.length ? '\n' + err.join('\n') : ''}${token ? '' : '\nFicou salvo neste aparelho; sincronize com o Google para levar aos outros.'}${altas(mudou)}`);
     });
     $('#hlist').addEventListener('click', e => {
       const r = e.target.closest('[data-rep]'); if (r) return repeat(r.dataset.rep);
@@ -236,6 +333,10 @@
         delete H.pedidos[d.dataset.del]; saveLocal(); if (token) saveRemote().catch(() => {});
       }
     });
+    document.querySelector('#histdlg .tabs').addEventListener('click', e => {const b = e.target.closest('[data-tab]'); if (b) showTab(b.dataset.tab)});
+    $('#iq').addEventListener('input', renderItens);
+    $('#isort').addEventListener('change', renderItens);
+    $('#hitens').addEventListener('click', e => {const r = e.target.closest('[data-ic]'); if (!r) return; openItem = openItem === r.dataset.ic ? null : r.dataset.ic; renderItens()});
     $('#repeatLast').addEventListener('click', () => {const p = lista()[0]; if (p) repeat(p.numero)});
     renderHist();
   }
