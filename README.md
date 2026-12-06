@@ -48,7 +48,12 @@ O botão **Pedidos anteriores** lê os PDFs de pedido que o vendedor manda (o es
 - **Repetir último pedido** (ou qualquer pedido do histórico) coloca os mesmos itens no pedido atual;
 - tocando na foto, aparece o histórico de preços daquele produto.
 
-**De onde vêm os PDFs:** o script [`google/salvar-pedidos.gs`](google/salvar-pedidos.gs) roda na sua conta Google e salva automaticamente os anexos PDF do vendedor na pasta **Pedidos Masterprint** do Drive. O site lê essa pasta quando você toca em **Sincronizar com Google Drive**.
+**De onde vêm os PDFs:** o vendedor manda pelo WhatsApp. Salve o PDF na pasta **Pedidos Masterprint** do seu Google Drive:
+
+- **iPhone:** na conversa, abra o PDF → botão Compartilhar → **Drive** (precisa do app Google Drive instalado) → escolha a pasta **Pedidos Masterprint** → Enviar.
+- **PC:** no WhatsApp Desktop/Web, baixe o PDF e arraste para a pasta no drive.google.com (ou salve direto na pasta, se usa o Google Drive para computador).
+
+Depois, no site: **Pedidos anteriores → Sincronizar com Google Drive**. PDFs que já foram lidos não são lidos de novo; se o vendedor mandar uma versão nova do mesmo pedido (ex.: já fechado), ela substitui a anterior.
 
 **Onde ficam os valores:** num arquivo oculto do próprio app no *seu* Google Drive (não no GitHub). O site é público, mas os preços só aparecem para quem entra com a sua conta. Também dá para **Importar PDF de pedido** manualmente; sem login, fica salvo só no navegador daquele aparelho.
 

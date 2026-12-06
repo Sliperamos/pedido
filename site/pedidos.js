@@ -152,7 +152,7 @@
     setStatus(`Procurando a pasta “${CFG.pasta}”…`);
     const fr = await (await g(`files?q=${q(`name='${CFG.pasta.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id)`)).json();
     let novos = 0, erros = [];
-    if (!fr.files.length) erros.push(`não achei a pasta “${CFG.pasta}” no seu Drive`);
+    if (!fr.files.length) erros.push(`Não achei a pasta “${CFG.pasta}” no seu Drive. Crie uma pasta com esse nome exato e coloque os PDFs nela.`);
     else {
       const ids = fr.files.map(f => `'${f.id}' in parents`).join(' or ');
       const ls = await (await g(`files?q=${q(`(${ids}) and trashed=false and (mimeType='application/pdf' or name contains '.pdf' or name contains '.PDF')`)}&fields=files(id,name,modifiedTime)&pageSize=500&orderBy=modifiedTime`)).json();

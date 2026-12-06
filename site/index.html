@@ -194,6 +194,7 @@ dialog::backdrop{background:#0b1222b3}
 .htab td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}.htab .r,.htab th:nth-child(n+3){text-align:right;white-space:nowrap}
 .hsum{font-size:14px}.hmeta{font-size:13px;color:var(--mute)}.hwarn{color:var(--danger)}
 .hempty{color:var(--mute)}
+.hhow{font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 12px}.hhow summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;align-items:center}.hhow ol{margin:6px 0 4px;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 .hbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .hstatus{white-space:pre-wrap;font-size:13px;color:var(--mute);margin:0}
 .fbtn{display:inline-flex;align-items:center;cursor:pointer}
@@ -207,6 +208,13 @@ dialog::backdrop{background:#0b1222b3}
       <button class="ubtn" id="hsync" type="button">Sincronizar com Google Drive</button>
       <label class="ubtn alt fbtn">Importar PDF de pedido<input type="file" id="hfile" accept="application/pdf,.pdf" multiple></label>
     </div>
+    <details class="hhow"><summary>Como mandar o PDF do WhatsApp para o Drive</summary>
+      <ol>
+        <li><b>iPhone:</b> na conversa, abra o PDF → botão <b>Compartilhar</b> → <b>Drive</b> → escolha a pasta <b>Pedidos Masterprint</b> → <b>Enviar</b>. (Precisa do app Google Drive instalado.)</li>
+        <li><b>PC:</b> baixe o PDF no WhatsApp e arraste para a pasta <b>Pedidos Masterprint</b> no <a href="https://drive.google.com" target="_blank" rel="noopener">drive.google.com</a>.</li>
+        <li>Volte aqui e toque em <b>Sincronizar com Google Drive</b>.</li>
+      </ol>
+    </details>
     <p class="hstatus" id="hstatus"></p>
     <p class="warn" id="hnocfg" hidden>O login do Google ainda não foi configurado. Enquanto isso, dá pra importar o PDF manualmente (fica salvo só neste aparelho).</p>
     <div id="hlist"></div>
