@@ -36,7 +36,8 @@ header{background:var(--deep);color:#fff;padding:18px max(4vw,16px) 22px;positio
 .brand h1{margin:0;font-size:clamp(22px,3vw,30px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
 .brand span{color:#b9c8ea;font-size:14px}
 .hbtns{display:flex;gap:8px}
-.hb{background:transparent;border:1px solid #ffffff55;color:#fff;border-radius:10px;padding:8px 12px;min-height:44px;font-size:14px;font-weight:600}
+.hb .sm{display:none}
+.hb{white-space:nowrap;flex:none;background:transparent;border:1px solid #ffffff55;color:#fff;border-radius:10px;padding:8px 12px;min-height:44px;font-size:14px;font-weight:600}
 .hb:hover{background:#ffffff14}
 .sbar{max-width:1400px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap}
 .sbox{flex:1 1 420px;position:relative}
@@ -50,15 +51,19 @@ header{background:var(--deep);color:#fff;padding:18px max(4vw,16px) 22px;positio
 .ordbtn{display:none}
 .fab{display:none}
 @media(max-width:900px){header{position:static;padding-top:14px}.brand span{font-size:13px}.chips{flex-wrap:nowrap;overflow-x:auto;width:100%}.chip{flex:none}
- .fab{display:flex;position:fixed;right:16px;bottom:16px;z-index:30;gap:10px;align-items:center;border:0;border-radius:999px;background:var(--yel);color:#0f1b33;font-weight:800;padding:0 20px;min-height:56px;box-shadow:0 6px 20px #0004;font-size:16px}
- .fab b{background:#0f1b33;color:#fff;border-radius:999px;min-width:28px;padding:2px 8px;font-size:14px}}
+ .fab{display:flex;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:30;align-items:center;justify-content:center;border:0;border-radius:50%;background:var(--yel);width:58px;height:58px;padding:0;box-shadow:0 6px 18px #0005}
+ .fab b{position:absolute;top:-4px;right:-4px;background:#0f1b33;color:#fff;border:2px solid var(--yel);border-radius:999px;min-width:24px;height:24px;padding:0 6px;font-size:13px;line-height:20px;text-align:center}
+ .fab b:empty,.fab[data-n="0"] b{display:none}}
+@media(max-width:600px){.hb .lg{display:none}.hb .sm{display:inline}.hb{padding:8px 12px}
+ .hrow{flex-direction:column;align-items:stretch;gap:10px}.brand{flex-direction:column;gap:2px}.hbtns{display:grid;grid-template-columns:1fr 1fr}.brand h1{font-size:22px}.brand span{font-size:12px;line-height:1.35}
+ .grid{padding-bottom:20px}.sel{flex:none;width:180px}}
 </style>
 <header>
   <div class="hrow">
     <div class="brand"><h1>Pedido Masterprint</h1><span id="vinfo">carregando catálogo…</span></div>
     <div class="hbtns">
-      <button class="hb" id="btnHist" type="button">Pedidos anteriores</button>
-      <button class="hb" id="btnUpd" type="button">Atualizar catálogo</button>
+      <button class="hb" id="btnHist" type="button"><span class="lg">Pedidos anteriores</span><span class="sm">Compras</span></button>
+      <button class="hb" id="btnUpd" type="button"><span class="lg">Atualizar catálogo</span><span class="sm">Catálogo</span></button>
 
     </div>
   </div>
@@ -155,7 +160,7 @@ input[type=search]::-webkit-search-cancel-button{display:none}
     </div>
   </aside>
 </main>
-<button class="fab" id="btnOrd" type="button">Ver pedido <b id="ordCount">0</b></button>
+<button class="fab" id="btnOrd" type="button" aria-label="Ver pedido"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.3" fill="none" stroke="#0f1b33" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.5" cy="20" r="1.6" fill="#0f1b33"/><circle cx="17" cy="20" r="1.6" fill="#0f1b33"/></svg><b id="ordCount">0</b></button>
 <div class="toast" id="toast" role="status"></div>
 
 <style>
@@ -386,7 +391,7 @@ function orderText() {
 }
 function renderOrder() {
   const n = order.length, tot = order.reduce((a, o) => a + o.q, 0);
-  $('#ordCount').textContent = n; $('#ohc').textContent = n ? `${n} itens · ${tot} un` : '';
+  $('#ordCount').textContent = n; $('#btnOrd').dataset.n = n; $('#ohc').textContent = n ? `${n} itens · ${tot} un` : '';
   $('#olist').innerHTML = n ? order.map(o => {
     const p = byCode.get(o.c) || {n: o.n || '(código não está mais no catálogo)', v: o.v || ''};
     return `<div class="oi" data-c="${esc(o.c)}"><div class="n">${esc(p.n)}${p.v ? ' · ' + esc(p.v) : ''}</div>
