@@ -13,7 +13,7 @@ from PIL import Image
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 sys.path.insert(0, AQUI)
-from extract import extract_page, load_words, find_codes  # noqa: E402
+from extract import extract_page, resolve_dupes  # noqa: E402
 from rescue import rescue  # noqa: E402
 from post import process  # noqa: E402
 
@@ -60,12 +60,11 @@ def main(qual):
         for i, r in enumerate(pool.imap(ocr_pagina, pngs), 1):
             res.append(r)
             if i % 10 == 0 or i == len(pngs): print(f'  OCR {i}/{len(pngs)}', flush=True)
-    raw, seen = [], set()
+    raw = []
     for png, t2, t1, resc in res:
         n = int(re.search(r'p-(\d+)', png).group(1))
-        for p in extract_page(png, t2, t1, resc, cfg['catalog'], n):
-            if p['code'] in seen: continue
-            seen.add(p['code']); raw.append(p)
+        raw += extract_page(png, t2, t1, resc, cfg['catalog'], n)
+    raw = resolve_dupes(raw)
     prods = process(raw, cfg['catalog'])
 
     site = os.path.join(RAIZ, 'site')

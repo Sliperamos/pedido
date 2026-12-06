@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pedido Masterprint</title>
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Archivo+Narrow:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -24,6 +25,8 @@ button{cursor:pointer}
 .code{font-family:"Archivo Narrow",Archivo,sans-serif;font-weight:700;letter-spacing:.02em;white-space:nowrap}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="config.js"></script>
 </head>
 <body>
 <style>
@@ -54,6 +57,7 @@ header{background:var(--deep);color:#fff;padding:18px max(4vw,16px) 22px;positio
   <div class="hrow">
     <div class="brand"><h1>Pedido Masterprint</h1><span id="vinfo">carregando catálogo…</span></div>
     <div class="hbtns">
+      <button class="hb" id="btnHist" type="button">Pedidos anteriores</button>
       <button class="hb" id="btnUpd" type="button">Atualizar catálogo</button>
 
     </div>
@@ -96,6 +100,8 @@ header{background:var(--deep);color:#fff;padding:18px max(4vw,16px) 22px;positio
 .qty input::-webkit-inner-spin-button{appearance:none}
 .go{flex:1;border:0;border-radius:10px;background:var(--blue);color:#fff;font-weight:700;min-height:44px;font-size:15px}
 .go.up{background:var(--ok)}
+.more[hidden]{display:none}
+input[type=search]::-webkit-search-cancel-button{display:none}
 .more{margin:18px auto 0;display:block;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 18px;min-height:44px;font-weight:600}
 .hint{}@media(max-width:600px){.hint{display:none}}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--mute)}
@@ -139,6 +145,7 @@ header{background:var(--deep);color:#fff;padding:18px max(4vw,16px) 22px;positio
     <div class="oh"><h2>Pedido <span id="ohc" class="code" style="color:var(--mute);font-size:16px"></span></h2><button class="x" id="ordClose" type="button" aria-label="Fechar pedido">✕</button></div>
     <div class="ol" id="olist"></div>
     <div class="of">
+      <button class="clear" id="repeatLast" type="button" hidden style="color:var(--blue2)">↻ Repetir último pedido</button>
       <div class="opts">
         <label><input type="checkbox" id="optHead"> cabeçalho com data</label>
         <label><input type="checkbox" id="optEan"> incluir cód. de barras</label>
@@ -174,7 +181,38 @@ dialog::backdrop{background:#0b1222b3}
 .ub a{color:var(--blue2);font-weight:600}
 .warn{background:light-dark(#fff4c2,#3a3410);border-radius:10px;padding:10px 12px;font-size:14px}
 </style>
-<dialog id="pgdlg"><div class="dh"><h3 id="pgtitle"></h3><button type="button" data-close aria-label="Fechar">✕</button></div><div class="pg" id="pgbox"></div></dialog>
+<style>
+.last{font-size:13px;background:light-dark(#e8f6ee,#10301f);color:light-dark(#0b5a2d,#8fe0b2);border-radius:6px;padding:3px 8px;align-self:flex-start}
+.last b{font-weight:700}
+.hp{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--bg)}
+.hp summary{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;cursor:pointer;min-height:48px}
+.hp .hd{font-weight:700}.hp .hn{color:var(--mute);font-size:14px}.hp .ht{margin-left:auto;font-weight:800;white-space:nowrap}
+.hp .hs{font-size:12px;border-radius:999px;padding:2px 8px;background:light-dark(#fff4c2,#3a3410)}.hp .hs.ok{background:light-dark(#e8f6ee,#10301f)}
+.hp[open] summary{border-bottom:1px solid var(--line)}
+.hp>div{padding:8px 14px}
+.htab{width:100%;border-collapse:collapse;font-size:14px}.htab th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:6px 6px;border-bottom:1px solid var(--line)}
+.htab td{padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}.htab .r,.htab th:nth-child(n+3){text-align:right;white-space:nowrap}
+.hsum{font-size:14px}.hmeta{font-size:13px;color:var(--mute)}.hwarn{color:var(--danger)}
+.hempty{color:var(--mute)}
+.hbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hstatus{white-space:pre-wrap;font-size:13px;color:var(--mute);margin:0}
+.fbtn{display:inline-flex;align-items:center;cursor:pointer}
+.fbtn input{display:none}
+.ph-hist{padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
+@media(max-width:600px){.htab{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:12px}}
+</style>
+<dialog id="histdlg"><div class="dh"><h3>Pedidos anteriores <span id="hcount" style="color:var(--mute);font-weight:500;font-size:14px"></span></h3><button type="button" data-close aria-label="Fechar">✕</button></div>
+  <div class="ub">
+    <div class="hbar">
+      <button class="ubtn" id="hsync" type="button">Sincronizar com Google Drive</button>
+      <label class="ubtn alt fbtn">Importar PDF de pedido<input type="file" id="hfile" accept="application/pdf,.pdf" multiple></label>
+    </div>
+    <p class="hstatus" id="hstatus"></p>
+    <p class="warn" id="hnocfg" hidden>O login do Google ainda não foi configurado. Enquanto isso, dá pra importar o PDF manualmente (fica salvo só neste aparelho).</p>
+    <div id="hlist"></div>
+  </div>
+</dialog>
+<dialog id="pgdlg"><div class="dh"><h3 id="pgtitle"></h3><button type="button" data-close aria-label="Fechar">✕</button></div><div class="ph-hist" id="pghist" hidden></div><div class="pg" id="pgbox"></div></dialog>
 <dialog id="upddlg"><div class="dh"><h3>Atualizar o catálogo com um PDF novo</h3><button type="button" data-close aria-label="Fechar">✕</button></div>
   <div class="ub">
     <div class="cats" id="ucats"></div>
@@ -273,12 +311,17 @@ function crop(p, big) {
   }
   return `<button class="ph" type="button" data-zoom="${esc(p.c)}" aria-label="Ver página do catálogo" style="aspect-ratio:${cw}/${Math.round(Math.min(ch, cw * 1.25))}">${img}${hl}</button>`;
 }
+function lastLine(code) {
+  const h = window.MPHist && MPHist.last(code);
+  if (!h) return '';
+  return `<span class="last">Último: <b>${esc(MPHist.brl(h.vf))}</b>/un c/ IPI · ${esc(h.q.toLocaleString('pt-BR'))} un · ${esc(MPHist.dbr(h.data))}</span>`;
+}
 function card(p) {
   const it = order.find(o => o.c === p.c);
   return `<article class="card${it ? ' in' : ''}" data-c="${esc(p.c)}">${crop(p)}
   <div class="cb"><div class="nm">${esc(p.n)}</div>${p.v ? `<span class="vr">${esc(p.v)}</span>` : ''}
   ${p.d ? `<div class="ds">${esc(p.d)}</div>` : ''}
-  <div class="cl"><span class="code">${esc(p.c)}</span>${p.e ? `<span>EAN ${esc(p.e)}</span>` : ''}<span>pág. ${esc(p.p)}${p.k === 'f' ? ' · 3D' : ''}</span></div>
+  ${lastLine(p.c)}<div class="cl"><span class="code">${esc(p.c)}</span>${p.e ? `<span>EAN ${esc(p.e)}</span>` : ''}<span>pág. ${esc(p.p)}${p.k === 'f' ? ' · 3D' : ''}</span></div>
   <div class="add"><div class="qty"><button type="button" data-d="-1" aria-label="Menos">−</button><input inputmode="numeric" value="${it ? it.q : 1}" aria-label="Quantidade"><button type="button" data-d="1" aria-label="Mais">+</button></div>
   <button class="go${it ? ' up' : ''}" type="button" data-add>${it ? '✓ Atualizar' : 'Adicionar'}</button></div></div></article>`;
 }
@@ -380,6 +423,9 @@ function openPage(p) {
   $('#pgtitle').textContent = `${c.name} · página ${p.p} · ${p.c}`;
   const [x0, y0, x1, y1] = p.m ? [p.m[0] - 16, p.m[1] - 12, p.m[0] + Math.max(p.m[2], 130) + 16, p.m[1] + p.m[3] + 12] : p.b;
   $('#pgbox').innerHTML = `<img alt="Página ${esc(p.p)}" src="${esc(imgUrl(p))}"><span class="hl" style="left:${x0 / c.w * 100}%;top:${y0 / c.h * 100}%;width:${(x1 - x0) / c.w * 100}%;height:${(y1 - y0) / c.h * 100}%"></span>`;
+  const hh = window.MPHist ? MPHist.hist(p.c) : [];
+  $('#pghist').innerHTML = hh.length ? '<b>Preços pagos:</b> ' + hh.slice().reverse().map(h => `${esc(MPHist.dbr(h.data))} — ${esc(MPHist.brl(h.vf))}/un c/ IPI (${esc(h.q.toLocaleString('pt-BR'))} un, pedido ${esc(h.numero)})`).join(' · ') : '';
+  $('#pghist').hidden = !hh.length;
   $('#pgdlg').showModal();
   const img = $('#pgbox img');
   img.onload = () => {const hl = $('#pgbox .hl'); $('#pgbox').scrollTop = hl.offsetTop - 120};
@@ -395,11 +441,24 @@ async function boot() {
   } catch (e) {$('#vinfo').textContent = 'não consegui carregar o catálogo'}
 }
 boot();
+window.MPApp = {
+  render: () => {render(); renderOrder()},
+  nameOf: c => {const p = byCode.get(c); return p ? (p.n + (p.v ? ' · ' + p.v : '')) : ''},
+  loadOrder: items => {
+    for (const it of items) {
+      const i = order.findIndex(o => o.c === it.c), p = byCode.get(it.c);
+      if (i >= 0) order[i].q = it.q; else order.push({c: it.c, q: it.q, n: p ? p.n : it.n, v: p ? p.v : ''});
+    }
+    renderOrder(); render(); toast(`${items.length} itens colocados no pedido`);
+    if (innerWidth <= 900) $('#order').classList.add('open');
+  }
+};
 $('#btnUpd').addEventListener('click', () => {
   $('#ucats').innerHTML = Object.entries(CATS).map(([k, c]) => `<div><span>${esc(c.name)}</span><span>${ALL.filter(p => p.k === k).length} produtos${c.updated ? ' · ' + esc(c.updated) : ''}</span></div>`).join('');
   $('#upddlg').showModal();
 });
 }
 </script>
+<script src="pedidos.js"></script>
 </body>
 </html>

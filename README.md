@@ -39,3 +39,17 @@ Para reprocessar sem trocar o PDF: **Actions → Atualizar catálogo e publicar 
 | `.github/workflows/publicar.yml` | O robô: quando um PDF muda, roda o extrator, salva o resultado e publica o site |
 
 Para corrigir um nome errado: edite `site/catalogo.json` (procure o código) ou acrescente uma linha em `extrator/ovgeral.py`.
+
+## Pedidos anteriores e preços pagos
+
+O botão **Pedidos anteriores** lê os PDFs de pedido que o vendedor manda (o espelho do pedido da Masterprint) e guarda: número, data, itens, quantidade, valor unitário, valor com IPI, frete e total. Com isso:
+
+- cada produto mostra o **último preço pago** (com IPI) e a quantidade;
+- **Repetir último pedido** (ou qualquer pedido do histórico) coloca os mesmos itens no pedido atual;
+- tocando na foto, aparece o histórico de preços daquele produto.
+
+**De onde vêm os PDFs:** o script [`google/salvar-pedidos.gs`](google/salvar-pedidos.gs) roda na sua conta Google e salva automaticamente os anexos PDF do vendedor na pasta **Pedidos Masterprint** do Drive. O site lê essa pasta quando você toca em **Sincronizar com Google Drive**.
+
+**Onde ficam os valores:** num arquivo oculto do próprio app no *seu* Google Drive (não no GitHub). O site é público, mas os preços só aparecem para quem entra com a sua conta. Também dá para **Importar PDF de pedido** manualmente; sem login, fica salvo só no navegador daquele aparelho.
+
+O ID do cliente do Google fica em [`site/config.js`](site/config.js).

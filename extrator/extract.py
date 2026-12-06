@@ -225,7 +225,11 @@ def hamming(a, b):
 def merge_codes(c2, c1, rescued):
     out = list(c2)
     for k in c1:
-        if any(abs(o['y'] - k['y']) < 30 and abs(o['x'] - k['x']) < 120 for o in out): continue
+        same = [o for o in out if abs(o['y'] - k['y']) < 30 and abs(o['x'] - k['x']) < 120]
+        if same:
+            # as duas leituras discordam: guarda a outra como alternativa (6/8, 0/8… são confusões comuns)
+            if same[0]['code'] != k['code'] and hamming(same[0]['code'], k['code']) <= 2: same[0]['alt'] = k['code']
+            continue
         if any(o['code'] == k['code'] for o in out): continue
         out.append(k)
     for k in rescued:
@@ -313,7 +317,24 @@ def extract_page(png, tsv2, tsv1, rescued, catalog, page):
                 variant = sw if sw else clean(' '.join(w['t'] for w in near[:10]))
             prods.append(dict(code=k['code'], name=name or title, desc=desc, variant=variant, ean=ean['ean'] if ean else '',
                               cat=title, catalog=catalog, page=page,
-                              box=[int(c[0]), int(c[1]), int(c[2]), int(c[3])], mark=[int(k['x']), int(k['y']), int(k['w']), int(k['h'])],
+                              alt=k.get('alt', ''), box=[int(c[0]), int(c[1]), int(c[2]), int(c[3])], mark=[int(k['x']), int(k['y']), int(k['w']), int(k['h'])],
                               size=[W, H], text=alltext, badge_raw=badge_raw, color_raw=color_raw))
     return prods
 
+
+
+def resolve_dupes(raw):
+    """Um mesmo código lido em dois lugares quase sempre é erro de OCR num deles.
+    Se uma das ocorrências tem leitura alternativa ainda não usada, troca para ela. Depois remove repetidos."""
+    from collections import Counter
+    cnt = Counter(p['code'] for p in raw)
+    used = set(cnt)
+    for p in raw:
+        a = p.get('alt')
+        if cnt[p['code']] > 1 and a and a not in used:
+            cnt[p['code']] -= 1; p['code'], p['alt'] = a, p['code']; used.add(a)
+    seen, out = set(), []
+    for p in raw:
+        if p['code'] in seen: continue
+        seen.add(p['code']); out.append(p)
+    return out
