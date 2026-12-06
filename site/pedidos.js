@@ -211,6 +211,8 @@
     if (init.done) return; init.done = true;
     $('#btnHist').addEventListener('click', () => {renderHist(); $('#histdlg').showModal()});
     $('#hsync').hidden = !CFG.googleClientId;
+    // carrega o login do Google antes do toque: no iPhone a janela de login só abre se for chamada direto do toque
+    if (CFG.googleClientId) loadScript('https://accounts.google.com/gsi/client').catch(() => {});
     $('#hnocfg').hidden = !!CFG.googleClientId;
     $('#hsync').addEventListener('click', async () => {
       const b = $('#hsync'); b.disabled = true;
